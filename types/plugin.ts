@@ -113,14 +113,20 @@ export interface HyperPlugin<TInput = unknown, TOutput = unknown> {
 
   /**
    * @ru Хук инициализации, вызываемый при регистрации плагина.
+   * Клиентские хуки onRequest, onResponse и onError можно назначать здесь.
+   * HyperCore фиксирует их после завершения setup().
    * @en Initialization hook called when the plugin is registered.
+   * Client hooks (onRequest, onResponse and onError) may be assigned here.
+   * HyperCore captures them after setup() completes.
    * @param ctx - The plugin context.
    */
   setup?: (ctx: PluginContext) => void;
 
   /**
    * @ru Хук, выполняемый перед отправкой запроса. Может изменить запрос или вернуть ответ досрочно.
+   * Фиксируется HyperCore после завершения setup(). Последующие изменения после регистрации не применяются.
    * @en Hook executed before the request is dispatched. Can modify the request or short-circuit execution.
+   * Captured by HyperCore after setup() completes. Changes after registration are not applied.
    * @param req - The universal request.
    * @param ctx - The plugin context.
    * @param reqCtx - The per-request execution context (`state`/`meta` shared across phases).
@@ -134,7 +140,9 @@ export interface HyperPlugin<TInput = unknown, TOutput = unknown> {
 
   /**
    * @ru Хук, выполняемый после получения ответа.
+   * Фиксируется HyperCore после завершения setup(). Последующие изменения после регистрации не применяются.
    * @en Hook executed after a response is received.
+   * Captured by HyperCore after setup() completes. Changes after registration are not applied.
    * @param res - The universal response.
    * @param req - The original request.
    * @param ctx - The plugin context.
@@ -150,7 +158,9 @@ export interface HyperPlugin<TInput = unknown, TOutput = unknown> {
 
   /**
    * @ru Хук, выполняемый при ошибке в жизненном цикле запроса.
+   * Фиксируется HyperCore после завершения setup(). Последующие изменения после регистрации не применяются.
    * @en Hook executed when an error occurs during the request lifecycle.
+   * Captured by HyperCore after setup() completes. Changes after registration are not applied.
    * @param err - The error that occurred.
    * @param req - The original request.
    * @param ctx - The plugin context.
