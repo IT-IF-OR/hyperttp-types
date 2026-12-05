@@ -1,6 +1,25 @@
 import type { HyperProtocolName } from "./protocol.js";
 
 /**
+ * @ru Роль транспорта, для которой проверяется возможность.
+ * @en Transport role for which a capability is checked.
+ */
+export type TransportRole = "client" | "server";
+
+/**
+ * @ru Реестр дополнительных возможностей, расширяемый пакетами транспортов через module augmentation.
+ * @en Additional capability registry extended by transport packages through module augmentation.
+ * Registry keys name capabilities; declarations do not guarantee support by an individual instance.
+ */
+export interface TransportCapabilityMap {}
+
+/**
+ * @ru Прикладной протокол или возможность, объявленная пакетом транспорта.
+ * @en Application protocol or capability declared by a transport package.
+ */
+export type TransportCapability = HyperProtocolName | keyof TransportCapabilityMap;
+
+/**
  * @ru Запрос, выполняемый транспортом: минимальный сетевой конверт с методом, URL, заголовками, телом и контекстом выполнения.
  * @en Request executed by a transport: a minimal network envelope with method, URL, headers, body, and execution context.
  */
@@ -41,13 +60,22 @@ export interface TransportRequest {
    */
   readonly protocol: HyperProtocolName;
 
-  /** Whether the transport should expose the response as a stream when supported. */
+  /**
+   * @ru Предоставлять тело ответа в виде потока, если транспорт это поддерживает.
+   * @en Whether to expose the response body as a stream when supported by the transport.
+   */
   readonly stream?: boolean;
 
-  /** Whether redirects should be followed when supported by the transport. */
+  /**
+   * @ru Следовать перенаправлениям, если транспорт это поддерживает.
+   * @en Whether to follow redirects when supported by the transport.
+   */
   readonly followRedirects?: boolean;
 
-  /** Maximum number of redirects when redirect following is enabled. */
+  /**
+   * @ru Максимальное число перенаправлений при включённом следовании им.
+   * @en Maximum number of redirects when redirect following is enabled.
+   */
   readonly maxRedirects?: number;
 }
 
@@ -93,24 +121,73 @@ export interface TransportResponse {
   readonly body: unknown;
 }
 
-/** Trusted result produced by the application authorization callback, never by wire metadata. */
+/**
+ * @ru Доверенный результат авторизации приложения, а не идентификационные данные из сетевых метаданных.
+ * @en Trusted application authorization result, never identity accepted directly from wire metadata.
+ */
 export interface SignalingAuthorization {
+  /**
+   * @ru Идентификатор владельца, установленный приложением после авторизации.
+   * @en Owner identifier established by the application after authorization.
+   */
   readonly ownerId: string;
+  /**
+   * @ru Дополнительные данные приложения, связанные с авторизацией.
+   * @en Additional application data associated with authorization.
+   */
   readonly context?: unknown;
 }
+/**
+ * @ru Логический результат авторизации или доверенные данные авторизованного владельца.
+ * @en Boolean authorization result or trusted authorized-owner data.
+ */
 export type SignalingAuthorizationResult = boolean | SignalingAuthorization;
 
+/**
+ * @ru Параметры сигнального канала; реализация и обработка результатов авторизации определяются транспортом.
+ * @en Signaling endpoint options; implementation and authorization-result handling are transport-defined.
+ */
 export interface TransportSignalingOptions {
+  /**
+   * @ru Путь сигнального канала.
+   * @en Signaling endpoint path.
+   */
   readonly path: string;
+  /**
+   * @ru Авторизует входящий запрос синхронно или асинхронно.
+   * @en Authorizes an incoming request synchronously or asynchronously.
+   * @param request - The incoming transport request.
+   * @returns An authorization result or a promise resolving to it.
+   */
   readonly authorize?: (
     request: TransportRequest,
   ) => SignalingAuthorizationResult | Promise<SignalingAuthorizationResult>;
 }
 
+/**
+ * @ru Универсальные параметры приёма входящих запросов транспортом.
+ * @en Universal options for accepting incoming requests through a transport.
+ */
 export interface TransportListenOptions {
+  /**
+   * @ru Адрес интерфейса; значение по умолчанию определяется транспортом.
+   * @en Interface address; the default is transport-defined.
+   */
   readonly host?: string;
+  /**
+   * @ru Порт прослушивания; значение по умолчанию определяется транспортом.
+   * @en Listening port; the default is transport-defined.
+   */
   readonly port?: number;
+  /**
+   * @ru Сигнал отмены серверной операции.
+   * @en Cancellation signal for the server operation.
+   */
   readonly signal?: AbortSignal;
+  /**
+   * @ru Параметры сигнального канала для поддерживающих его транспортов.
+   * @en Signaling endpoint options for transports that support them.
+   */
   readonly signaling?: TransportSignalingOptions;
 
   /**
@@ -126,6 +203,10 @@ export interface TransportListenOptions {
   ) => Promise<TransportResponse> | TransportResponse;
 }
 
+/**
+ * @ru Дескриптор запущенного транспортного сервера с операцией остановки.
+ * @en Handle for a running transport server with a shutdown operation.
+ */
 export interface TransportServer {
   /**
    * @ru Мягко останавливает сервер, дожидаясь незавершённых запросов.
@@ -146,12 +227,15 @@ export interface HyperTransport {
   readonly protocols?: readonly HyperProtocolName[];
 
   /**
-   * @ru Проверяет поддержку протокола транспортом.
-   * @en Checks whether the transport supports a protocol.
-   * @param protocol - The protocol identifier.
-   * @returns true if the protocol is supported.
+   * @ru Проверяет поддержку прикладного протокола или возможности транспорта
+   * в заданной роли. Если роль не указана, проверяется клиентская возможность.
+   * @en Checks support for an application protocol or transport capability
+   * in the given role. When omitted, the role defaults to client capability.
+   * @param capability - The application protocol identifier or transport capability.
+   * @param role - The client or server role to check. Defaults to `"client"`.
+   * @returns true if the capability is supported in the requested role.
    */
-  supports?(protocol: HyperProtocolName): boolean;
+  supports?(capability: TransportCapability, role?: TransportRole): boolean;
 
   /**
    * @ru Выполняет запрос и возвращает сырой ответ.

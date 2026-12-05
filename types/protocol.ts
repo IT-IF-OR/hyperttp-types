@@ -28,15 +28,36 @@ export type HyperProtocol<
 > = HyperProtocolIdentity<P> &
   (
     | {
+        /**
+         * @ru Обязательная клиентская часть модуля протокола.
+         * @en Required client component of the protocol module.
+         */
         readonly sender: HyperSender<TInput, TOutput, any, any, P>;
+        /**
+         * @ru Необязательная серверная часть модуля с клиентским сендером.
+         * @en Optional server component of a module with a client sender.
+         */
         readonly receiver?: HyperReceiver<TReq, TRes, any, any, P>;
       }
     | {
+        /**
+         * @ru Необязательная клиентская часть модуля с серверным ресивером.
+         * @en Optional client component of a module with a server receiver.
+         */
         readonly sender?: HyperSender<TInput, TOutput, any, any, P>;
+        /**
+         * @ru Обязательная серверная часть модуля протокола.
+         * @en Required server component of the protocol module.
+         */
         readonly receiver: HyperReceiver<TReq, TRes, any, any, P>;
       }
   );
 
+/**
+ * @ru Модуль протокола с конкретными типами жизненного цикла для границ регистрации.
+ * @en Protocol module with concrete lifecycle types for registration boundaries.
+ * @typeParam P - The protocol identifier.
+ */
 export type AnyHyperProtocol<P extends HyperProtocolName = HyperProtocolName> = HyperProtocol<
   any,
   any,
@@ -65,7 +86,10 @@ interface HyperProtocolIdentity<P extends HyperProtocolName> {
    */
   readonly name?: string;
 
-  /** Optional high-level server namespace factory, implemented by the protocol package. */
+  /**
+   * @ru Необязательная фабрика серверного пространства имён, реализуемая пакетом протокола.
+   * @en Optional high-level server namespace factory implemented by the protocol package.
+   */
   readonly server?: ProtocolServerFactory;
 }
 

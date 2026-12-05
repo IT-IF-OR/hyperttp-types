@@ -1,5 +1,7 @@
 # @hyperttp/types
 
+[English](https://github.com/IT-IF-OR/hyperttp-types) · [Русский](https://github.com/IT-IF-OR/hyperttp-types/blob/main/lang/ru/README.md)
+
 > Universal, protocol-agnostic types for the Hyperttp ecosystem.
 
 `@hyperttp/types` is a declaration-only package. It defines the contracts shared by the
@@ -223,13 +225,46 @@ const transport: HyperTransport = {
 
 `TransportRequest` contains normalized headers and universal transport capabilities such as:
 
-- `stream` — request streaming when supported;
+- `stream` — expose the response body as a stream when supported;
 - `followRedirects` — redirect handling when supported;
 - `maxRedirects` — redirect limit when redirect handling is enabled.
 
 Flexible protocol-level input should be normalized before it reaches the transport. For
 example, a REST package may accept `Headers`, tuples, or a record, while the transport sees
 the portable normalized record form.
+
+### Capability-based selection
+
+Transports can expose `supports(capability, role?)` so a runtime can distinguish application
+protocol support from wire capabilities and client support from server support:
+
+```ts
+import type { HyperTransport, TransportCapability, TransportRole } from "@hyperttp/types";
+
+function supportsClient(transport: HyperTransport, capability: TransportCapability): boolean {
+  return transport.supports?.(capability, "client") === true;
+}
+
+function supportsServer(transport: HyperTransport, capability: TransportCapability): boolean {
+  const role: TransportRole = "server";
+  return transport.supports?.(capability, role) === true;
+}
+```
+
+Omitting `role` checks the client capability. `supports` is optional; its absence does not
+assert support or lack of support. The runtime defines its compatibility fallback.
+
+`TransportCapability` combines `HyperProtocolName` with keys declared in the empty
+`TransportCapabilityMap`. Transport packages own declarations such as `"http/1.1"` and
+`"http/2"`; this package does not hardcode HTTP versions. A declaration makes a capability
+known to TypeScript, but only an instance's `supports()` result describes its support in a
+particular role. The `protocols` property lists application protocols, not wire versions.
+Because `HyperProtocolName` also permits arbitrary strings, this is an extensible vocabulary,
+not a closed union that rejects unknown capability strings.
+
+These contracts enable capability-based selection; they do not implement transport selection
+or enable HTTP/2 by themselves. Configuration and fallback behavior belong to the runtime
+and transport packages.
 
 ### Shutdown lifecycle
 
@@ -282,6 +317,22 @@ To activate an augmentation, import the protocol package or its augmentation ent
 import "@hyperttp/protocol-rest";
 ```
 
+Transport packages can extend the capability vocabulary in the same way:
+
+```ts
+// Inside a transport package, with @hyperttp/types imported above.
+declare module "@hyperttp/types" {
+  interface TransportCapabilityMap {
+    "http/1.1": true;
+    "http/2": true;
+  }
+}
+```
+
+The registry values are declaration markers; the capability type uses its keys. Import the
+transport package to load its augmentation. This does not guarantee that every transport
+instance supports every declared capability or both roles; check `supports()` at runtime.
+
 ## Creating a protocol package
 
 1. Define protocol-specific input, output, metadata, and server request/response types.
@@ -303,17 +354,6 @@ The following remain outside `@hyperttp/types`:
 
 They belong to their protocol or transport packages and can reach the core through module
 augmentation where needed.
-
-## Development
-
-```sh
-npm install
-npm run build
-npm run lint
-npm run format:check
-```
-
-The package publishes generated declaration files from `dist/` and contains no runtime code.
 
 ## Public API reference
 
@@ -780,6 +820,18 @@ Adapters translate `IHyperCore` into a third-party client shape such as Axios, K
 
 ### Transport types
 
+#### `TransportRole`, `TransportCapabilityMap`, and `TransportCapability`
+
+```ts
+type TransportRole = "client" | "server";
+interface TransportCapabilityMap {}
+type TransportCapability = HyperProtocolName | keyof TransportCapabilityMap;
+```
+
+Transport packages extend the empty map through module augmentation. Map keys name extra
+capabilities; values do not configure or implement them. Support is instance- and
+role-dependent and is reported by the optional `HyperTransport.supports()` method.
+
 #### `TransportRequest`
 
 | Property          | Type                                           |
@@ -804,6 +856,7 @@ header input and normalize it before creating a `TransportRequest`.
 | `status`     | `number`                                       |
 | `statusText` | `string \| undefined`                          |
 | `headers`    | `Readonly<Record<string, string \| string[]>>` |
+| `trailers`   | `Readonly<Record<string, string \| string[]>> \| undefined` |
 | `url`        | `string \| undefined`                          |
 | `body`       | `unknown`                                      |
 
@@ -814,10 +867,36 @@ header input and normalize it before creating a `TransportRequest`.
 | `host`      | `string \| undefined`                                                                         |
 | `port`      | `number \| undefined`                                                                         |
 | `signal`    | `AbortSignal \| undefined`                                                                    |
-| `onRequest` | `(request: TransportRequest) => Promise<TransportResponse> \| TransportResponse \| undefined` |
+| `signaling` | `TransportSignalingOptions \| undefined`                                                      |
+| `onRequest` | `((request: TransportRequest) => Promise<TransportResponse> \| TransportResponse) \| undefined` |
 
 `onError` is intentionally not part of this universal contract; transport-specific error
 callbacks belong in the concrete transport package.
+
+#### Signaling authorization
+
+```ts
+interface SignalingAuthorization {
+  readonly ownerId: string;
+  readonly context?: unknown;
+}
+
+type SignalingAuthorizationResult = boolean | SignalingAuthorization;
+
+interface TransportSignalingOptions {
+  readonly path: string;
+  readonly authorize?: (
+    request: TransportRequest,
+  ) => SignalingAuthorizationResult | Promise<SignalingAuthorizationResult>;
+}
+```
+
+`TransportListenOptions.signaling` supplies a signaling endpoint path and an optional
+synchronous or asynchronous authorization callback. A `SignalingAuthorization` object is
+trusted application output, never identity accepted directly from wire metadata.
+`ownerId` identifies the authorized owner; `context` can carry application-specific data.
+The concrete transport defines handling of boolean results and a missing callback.
+These declarations do not provide an authorization implementation.
 
 #### `TransportServer`
 
@@ -832,7 +911,7 @@ interface TransportServer {
 | Member      | Type                                                                       |
 | ----------- | -------------------------------------------------------------------------- |
 | `protocols` | `readonly HyperProtocolName[] \| undefined`                                |
-| `supports`  | `(protocol: HyperProtocolName) => boolean` (optional)                      |
+| `supports`  | `(capability: TransportCapability, role?: TransportRole) => boolean` (optional) |
 | `execute`   | `(request: TransportRequest) => Promise<TransportResponse>`                |
 | `listen`    | `(options: TransportListenOptions) => Promise<TransportServer>` (optional) |
 | `close`     | `() => Promise<void> \| void` (optional)                                   |
@@ -844,14 +923,11 @@ interface TransportServer {
 npm install
 npm run build
 npm run lint
+npm run typecheck
 npm run format:check
 ```
 
 The package publishes generated declaration files from `dist/` and contains no runtime code.
-
-## License
-
-MIT
 
 ## High-level server contracts
 
@@ -880,3 +956,7 @@ declare module "@hyperttp/types" {
 Register the protocol's request/response maps and supply a `server` factory on
 the protocol module for runtime behavior. Protocol-specific names such as
 `WebRtcRouteContext` remain convenience aliases in their owning protocol package.
+
+## License
+
+MIT

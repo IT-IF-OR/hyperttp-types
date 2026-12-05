@@ -29,16 +29,38 @@ export interface IHyperCore extends HyperProtocols {
    */
   readonly config: HyperClientOptions;
 
-  /** Returns the registered protocol name, or the default protocol name. */
+  /**
+   * @ru Возвращает имя зарегистрированного протокола или протокола по умолчанию.
+   * @en Returns the registered protocol name or the default protocol name.
+   * @typeParam P - The protocol identifier type.
+   * @param protocol - The protocol identifier; omitted for the default protocol.
+   * @returns A promise resolving to the protocol name.
+   */
   getProtocolName<P extends HyperProtocolName = HyperProtocolName>(protocol?: P): Promise<string>;
 
-  /** Returns the registered sender name, or the default sender name. */
+  /**
+   * @ru Возвращает имя зарегистрированного сендера или сендера протокола по умолчанию.
+   * @en Returns the registered sender name or the default protocol's sender name.
+   * @typeParam P - The protocol identifier type.
+   * @param protocol - The protocol identifier; omitted for the default protocol.
+   * @returns A promise resolving to the sender name.
+   */
   getSenderName<P extends HyperProtocolName = HyperProtocolName>(protocol?: P): Promise<string>;
 
-  /** Returns the registered receiver name, or the default receiver name. */
+  /**
+   * @ru Возвращает имя зарегистрированного ресивера или ресивера протокола по умолчанию.
+   * @en Returns the registered receiver name or the default protocol's receiver name.
+   * @typeParam P - The protocol identifier type.
+   * @param protocol - The protocol identifier; omitted for the default protocol.
+   * @returns A promise resolving to the receiver name.
+   */
   getReceiverName<P extends HyperProtocolName = HyperProtocolName>(protocol?: P): Promise<string>;
 
-  /** Returns the configured transport name. */
+  /**
+   * @ru Возвращает имя настроенного транспорта.
+   * @en Returns the configured transport name.
+   * @returns A promise resolving to the transport name.
+   */
   getTransportName(): Promise<string>;
 
   /**

@@ -3,8 +3,8 @@ import type { RequestContext } from "./sender.js";
 import type { TransportRequest, TransportSignalingOptions } from "./transport.js";
 
 /**
- * @ru Контекст серверного запроса. Расширяет общий `RequestContext` информацией о соединении и пире.
- * @en Server request context. Extends the shared `RequestContext` with connection and peer information.
+ * @ru Глобальный реестр типов серверных запросов, расширяемый пакетами протоколов.
+ * @en Global server request type registry extended by protocol packages.
  */
 export interface ProtocolServerRequestMap {}
 
@@ -29,6 +29,10 @@ export type InferProtocolServerRequest<P extends string> = P extends keyof Proto
 export type InferProtocolServerResponse<P extends string> =
   P extends keyof ProtocolServerResponseMap ? ProtocolServerResponseMap[P] : unknown;
 
+/**
+ * @ru Контекст серверного запроса с информацией о соединении и удалённой стороне.
+ * @en Server request context with connection and remote peer information.
+ */
 export interface ServerRequestContext extends RequestContext {
   /**
    * @ru Протокол, выбранный для текущего запроса.
@@ -102,6 +106,10 @@ export interface HyperServerListenOptions<
    * @en Abort signal to stop the server.
    */
   readonly signal?: AbortSignal;
+  /**
+   * @ru Параметры сигнального канала, передаваемые транспорту.
+   * @en Signaling endpoint options forwarded to the transport.
+   */
   readonly signaling?: TransportSignalingOptions;
 
   /**
@@ -167,6 +175,11 @@ export interface HyperReceiver<
   respond(response: TResponse, ctx: ServerRequestContext): TRawResponse | Promise<TRawResponse>;
 }
 
+/**
+ * @ru Ресивер с конкретными типами жизненного цикла для границ регистрации.
+ * @en Receiver with concrete lifecycle types for registration boundaries.
+ * @typeParam P - The protocol identifier.
+ */
 export type AnyHyperReceiver<P extends HyperProtocolName = HyperProtocolName> = HyperReceiver<
   any,
   any,

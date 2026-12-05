@@ -1,10 +1,16 @@
 import type { HyperProtocolName } from "./protocol.js";
 import type { HyperTransport } from "./transport.js";
 
-/** A dynamically dispatched protocol method at the core/plugin boundary. */
+/**
+ * @ru Метод протокола с динамической диспетчеризацией на границе ядра и плагина.
+ * @en Dynamically dispatched protocol method at the core/plugin boundary.
+ */
 export type HyperMethod = (...args: any[]) => unknown;
 
-/** Method surface exposed by a protocol sender. */
+/**
+ * @ru Набор методов, предоставляемый сендером протокола.
+ * @en Method surface exposed by a protocol sender.
+ */
 export type HyperMethodSurface = Readonly<Record<string, HyperMethod>>;
 
 /**
@@ -22,8 +28,6 @@ export interface ProtocolMetadataMap {}
 /**
  * @ru Идентификатор протокола: ключи из ProtocolInputMap или любая кастомная строка.
  * @en Protocol identifier: either a known protocol key from ProtocolInputMap or any custom string.
- */
-/**
  * @deprecated Use {@link HyperProtocolName} instead. This alias is kept for compatibility.
  */
 export type SenderProtocol = HyperProtocolName;
@@ -268,6 +272,11 @@ export interface HyperSender<
   ): UniversalResponse<TOutput> | Promise<UniversalResponse<TOutput>>;
 }
 
+/**
+ * @ru Сендер с конкретными типами жизненного цикла для границ регистрации; сохраняет идентификатор протокола.
+ * @en Sender with concrete lifecycle types for registration boundaries; preserves the protocol identifier.
+ * @typeParam P - The protocol identifier.
+ */
 export type AnyHyperSender<P extends HyperProtocolName = HyperProtocolName> = HyperSender<
   any,
   any,

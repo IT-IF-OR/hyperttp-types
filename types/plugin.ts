@@ -5,7 +5,11 @@ import type { ServerRequestContext } from "./receiver.js";
 import type { RequestContext, SendRequest, UniversalResponse } from "./sender.js";
 import type { TransportRequest, TransportResponse } from "./transport.js";
 
-/** Creates a fresh plugin instance for each core, including extend() and create(). */
+/**
+ * @ru Фабрика нового экземпляра плагина для каждого ядра, включая extend() и create().
+ * @en Factory creating a fresh plugin instance for each core, including extend() and create().
+ * @returns A fresh plugin instance.
+ */
 export type CorePluginFactory = () => HyperPlugin;
 
 /**
@@ -43,6 +47,10 @@ export interface PluginContext {
  * @en Shared incoming request context; protocol is the listen binding, not raw input.
  */
 export interface ServerPluginContext extends ServerRequestContext {
+  /**
+   * @ru Протокол, заданный привязкой серверного слушателя.
+   * @en Protocol specified by the server listener binding.
+   */
   readonly protocol: HyperProtocolName;
 }
 
@@ -54,6 +62,11 @@ export type ServerRequestOutcome =
   | { readonly ok: true; readonly response: TransportResponse }
   | { readonly ok: false; readonly error: unknown };
 
+/**
+ * @ru Синхронный результат или обещание его получения.
+ * @en Synchronous result or a promise resolving to it.
+ * @typeParam T - The result type.
+ */
 type MaybePromise<T> = T | Promise<T>;
 
 /**
