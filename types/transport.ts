@@ -119,6 +119,18 @@ export interface TransportResponse {
    * @en Raw response body (ReadableStream, Buffer, or another runtime format).
    */
   readonly body: unknown;
+
+  /**
+   * @ru Сигнал, отмену которого транспорт гарантированно передаёт потоковому телу после возврата ответа.
+   * @en Signal whose cancellation the transport guarantees to propagate to the streaming body after returning the response.
+   * An optional per-response assertion, not a capability inferred from the transport name.
+   * While the body is active, abort must reject pending and subsequent reads with this signal's
+   * exact reason and cancel the underlying I/O. Consumer cancellation must release the underlying
+   * I/O, including transforms; completion, failure, and cancellation must release body-owned resources.
+   * Only declare this for the actual returned body. Omit it if these guarantees are unavailable.
+   * This does not transfer ownership of caller-created timers or cleanup callbacks to the transport.
+   */
+  readonly bodySignal?: AbortSignal;
 }
 
 /**

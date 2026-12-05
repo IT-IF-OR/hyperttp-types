@@ -3,7 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.5.7] - 2026-11-29
+## [0.5.8] - 2026-11-06
+
+### Added
+
+- Add optional `TransportResponse.bodySignal` for a per-response streaming cancellation guarantee: exact abort reasons after headers, underlying I/O teardown, and body-owned resource cleanup. Caller-owned timers and cleanup callbacks remain the caller's responsibility.
+
+## [0.5.7] - 2026-12-04
 
 ### Added
 
